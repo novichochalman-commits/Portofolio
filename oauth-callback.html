@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube Direct — Kode Otorisasi</title>
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0b1020; color: #e8ecf4; margin: 0; padding: 32px 16px; }
+  .card { max-width: 720px; margin: 0 auto; background: #141a2e; border: 1px solid #2a3352; border-radius: 14px; padding: 28px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { line-height: 1.6; color: #b9c2d8; }
+  code, .codebox { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .codebox { background: #0b1020; border: 1px solid #2a3352; border-radius: 8px; padding: 14px; word-break: break-all; font-size: 14px; color: #7ee2a8; margin: 12px 0; }
+  pre { background: #0b1020; border: 1px solid #2a3352; border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; color: #d7deee; white-space: pre-wrap; word-break: break-all; }
+  button { background: #f97316; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 14px; cursor: pointer; }
+  button:hover { background: #ea6a0a; }
+  .warn { background: #2a1f0d; border: 1px solid #6b4d16; color: #f5c86b; border-radius: 8px; padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+  .err { color: #ff8f8f; }
+  .muted { font-size: 13px; color: #8b96b0; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>YouTube Direct — Kode Otorisasi</h1>
+  <div id="content"><p>Memproses…</p></div>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(window.location.search);
+  var code = q.get("code");
+  var err = q.get("error");
+  var errDesc = q.get("error_description");
+  var el = document.getElementById("content");
+
+  if (err) {
+    el.innerHTML = "<p class='err'><b>Otorisasi gagal:</b> " + esc(err) + "</p>"
+      + (errDesc ? "<p>" + esc(errDesc) + "</p>" : "")
+      + "<p>Silakan ulangi proses otorisasi dari awal.</p>";
+    return;
+  }
+  if (!code) {
+    el.innerHTML = "<p>Tidak ada kode otorisasi di URL ini. Halaman ini hanya dipakai sebagai tujuan redirect proses login Google untuk YouTube Direct.</p>";
+    return;
+  }
+
+  var curlCmd = "curl.exe -s -X POST https://oauth2.googleapis.com/token "
+    + "-H \"Content-Type: application/x-www-form-urlencoded\" "
+    + "-d \"code=" + code
+    + "&client_id=354856195313-8b1o2bqf6fml1vrv36hlkksp5h7jvk99.apps.googleusercontent.com"
+    + "&client_secret=CLIENT_SECRET_ANDA"
+    + "&redirect_uri=https://vicho.biz.id/oauth-callback.html"
+    + "&grant_type=authorization_code\"";
+
+  el.innerHTML =
+    "<p><b>Kode otorisasi kamu:</b> (berlaku 10 menit, sekali pakai)</p>"
+    + "<div class='codebox' id='codebox'>" + esc(code) + "</div>"
+    + "<p><button onclick=\"navigator.clipboard.writeText(document.getElementById('codebox').textContent).then(function(){this.textContent='Disalin!';}.bind(this))\">Salin kode</button></p>"
+    + "<p><b>Langkah berikutnya — tukar kode ini jadi refresh token</b>, di terminal Windows (Command Prompt / PowerShell) di komputermu sendiri. Ganti <b>CLIENT_ID_ANDA</b> dan <b>CLIENT_SECRET_ANDA</b> dengan nilai dari Google Cloud Console (OAuth client YouTube kamu):</p>"
+    + "<pre id='curlbox'>" + esc(curlCmd) + "</pre>"
+    + "<p><button onclick=\"navigator.clipboard.writeText(document.getElementById('curlbox').textContent).then(function(){this.textContent='Perintah disalin!';}.bind(this))\">Salin perintah</button></p>"
+    + "<p>Hasilnya berupa JSON berisi <code>access_token</code> dan <code>refresh_token</code>. "
+    + "<b>Refresh token</b> itulah yang nanti kamu masukkan ke kartu Secure Vault Muse (bukan di chat ini) supaya Muse bisa upload ke YouTube langsung tanpa Composio.</p>"
+    + "<div class='warn'>Jangan kirim kode ini atau client secret ke siapa pun lewat chat. Kode ini tidak berguna tanpa client secret, dan akan hangus setelah dipakai sekali.</div>"
+    + "<p class='muted'>Halaman ini statis — kode tidak dikirim ke mana pun.</p>";
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+})();
+</script>
+</body>
+</html>
